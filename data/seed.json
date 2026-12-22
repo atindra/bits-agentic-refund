@@ -1,0 +1,108 @@
+{
+  "as_of": "2026-12-21",
+  "customers": [
+    {"customer_id": "CU001", "name": "Asha (synthetic)"},
+    {"customer_id": "CU002", "name": "Ravi (synthetic)"},
+    {"customer_id": "CU003", "name": "Meera (synthetic)"},
+    {"customer_id": "CU004", "name": "Kabir (synthetic)"}
+  ],
+  "orders": [
+    {
+      "order_id": "O001", "customer_id": "CU001", "payment_id": "PAY001",
+      "product_id": "HEADPHONES", "region": "IN-SOUTH",
+      "purchased_on": "2026-12-10", "paid_paise": 120000
+    },
+    {
+      "order_id": "O002", "customer_id": "CU002", "payment_id": "PAY002",
+      "product_id": "HEADPHONES", "region": "IN-NORTH",
+      "purchased_on": "2026-12-10", "paid_paise": 200000
+    },
+    {
+      "order_id": "O003", "customer_id": "CU001", "payment_id": "PAY003",
+      "product_id": "HEADPHONES", "region": "IN-SOUTH",
+      "purchased_on": "2026-12-12", "paid_paise": 200001
+    },
+    {
+      "order_id": "O004", "customer_id": "CU001", "payment_id": "PAY004",
+      "product_id": "USB-CABLE", "region": "IN-SOUTH",
+      "purchased_on": "2026-12-05", "paid_paise": 89900
+    },
+    {
+      "order_id": "O005", "customer_id": "CU003", "payment_id": "PAY005",
+      "product_id": "HEADPHONES", "region": "IN-SOUTH",
+      "purchased_on": "2026-11-25", "paid_paise": 150000
+    },
+    {
+      "order_id": "O006", "customer_id": "CU003", "payment_id": "PAY006",
+      "product_id": "USB-CABLE", "region": "IN-NORTH",
+      "purchased_on": "2026-12-10", "paid_paise": 59900
+    },
+    {
+      "order_id": "O007", "customer_id": "CU004", "payment_id": "PAY007",
+      "product_id": "HEADPHONES", "region": "IN-SOUTH",
+      "purchased_on": "2026-05-01", "paid_paise": 180000
+    },
+    {
+      "order_id": "O008", "customer_id": "CU004", "payment_id": "PAY008",
+      "product_id": "USB-CABLE", "region": "IN-NORTH",
+      "purchased_on": "2026-11-20", "paid_paise": 44900
+    }
+  ],
+  "payments": [
+    {"payment_id": "PAY001", "order_id": "O001", "captured_paise": 120000, "status": "captured"},
+    {"payment_id": "PAY002", "order_id": "O002", "captured_paise": 200000, "status": "captured"},
+    {"payment_id": "PAY003", "order_id": "O003", "captured_paise": 200001, "status": "captured"},
+    {"payment_id": "PAY004", "order_id": "O004", "captured_paise": 89900, "status": "captured"},
+    {"payment_id": "PAY005", "order_id": "O005", "captured_paise": 150000, "status": "captured"},
+    {"payment_id": "PAY006", "order_id": "O006", "captured_paise": 59900, "status": "captured"},
+    {"payment_id": "PAY007", "order_id": "O007", "captured_paise": 180000, "status": "captured"},
+    {"payment_id": "PAY008", "order_id": "O008", "captured_paise": 44900, "status": "captured"}
+  ],
+  "logistics": [
+    {
+      "order_id": "O001", "shipment_id": "SHIP001", "status": "delivered",
+      "promised_on": "2026-12-16", "delivered_on": "2026-12-16",
+      "proof": {"proof_id": "POD001", "kind": "otp", "summary": "Synthetic carrier record: delivery OTP verified."},
+      "checked_on": "2026-12-21"
+    },
+    {
+      "order_id": "O002", "shipment_id": "SHIP002", "status": "delivered",
+      "promised_on": "2026-12-14", "delivered_on": "2026-12-14",
+      "proof": {"proof_id": "POD002", "kind": "signature", "summary": "Synthetic carrier record: recipient signature recorded."},
+      "checked_on": "2026-12-21"
+    },
+    {
+      "order_id": "O003", "shipment_id": "SHIP003", "status": "delivered",
+      "promised_on": "2026-12-17", "delivered_on": "2026-12-17",
+      "proof": {"proof_id": "POD003", "kind": "otp", "summary": "Synthetic carrier record: delivery OTP verified."},
+      "checked_on": "2026-12-21"
+    },
+    {
+      "order_id": "O004", "shipment_id": "SHIP004", "status": "lost",
+      "promised_on": "2026-12-10",
+      "proof": {"proof_id": "LOSS004", "kind": "carrier_record", "summary": "Synthetic carrier investigation confirms parcel lost."},
+      "checked_on": "2026-12-21"
+    },
+    {
+      "order_id": "O005", "shipment_id": "SHIP005", "status": "delivered",
+      "promised_on": "2026-12-13", "delivered_on": "2026-12-13",
+      "proof": {"proof_id": "POD005", "kind": "otp", "summary": "Synthetic carrier record: delivery OTP verified."},
+      "checked_on": "2026-12-21"
+    },
+    {
+      "order_id": "O006", "shipment_id": "SHIP006", "status": "in_transit",
+      "promised_on": "2026-12-12", "proof": null, "checked_on": "2026-12-21"
+    },
+    {
+      "order_id": "O007", "shipment_id": "SHIP007", "status": "delivered",
+      "promised_on": "2026-05-05", "delivered_on": "2026-05-05",
+      "proof": {"proof_id": "POD007", "kind": "signature", "summary": "Synthetic carrier record: recipient signature recorded."},
+      "checked_on": "2026-12-21"
+    },
+    {
+      "order_id": "O008", "shipment_id": "SHIP008", "status": "delivered",
+      "promised_on": "2026-12-10", "delivered_on": "2026-12-10",
+      "proof": null, "checked_on": "2026-12-21"
+    }
+  ]
+}

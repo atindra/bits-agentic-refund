@@ -1,0 +1,17 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+runtime/
+
+# Keep credentials and course materials local.
+.env
+.env.*
+!.env.example
+references/
+*.pdf
+*.ipynb

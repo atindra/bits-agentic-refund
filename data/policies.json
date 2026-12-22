@@ -1,0 +1,74 @@
+[
+  {
+    "document_id": "SOUTH-2026-V1", "source": "refund_policy",
+    "title": "Synthetic South refund policy before December 2026", "region": "IN-SOUTH",
+    "effective_from": "2026-01-01", "effective_to": "2026-12-01",
+    "clauses": [
+      {"clause_id": "damage", "text": "Damaged or defective goods qualify for a full refund when reported within 7 calendar days after delivery, including day 7.", "refund_window_days": 7, "remedy": "refund"},
+      {"clause_id": "lost", "text": "A carrier-confirmed lost shipment qualifies for a full refund.", "lost_refund_allowed": true, "remedy": "refund"},
+      {"clause_id": "late", "text": "An undelivered shipment qualifies when more than 7 calendar days past its promised delivery date.", "late_grace_days": 7, "remedy": "refund"},
+      {"clause_id": "dispute", "text": "A disputed delivery or missing delivery proof requires human review, not an automatic refund.", "remedy": "human_review"}
+    ]
+  },
+  {
+    "document_id": "SOUTH-2026-V2", "source": "refund_policy",
+    "title": "Synthetic South refund policy from December 2026", "region": "IN-SOUTH",
+    "effective_from": "2026-12-01",
+    "clauses": [
+      {"clause_id": "damage", "text": "Damaged or defective goods qualify for a full refund when reported within 14 calendar days after delivery, including day 14.", "refund_window_days": 14, "remedy": "refund"},
+      {"clause_id": "lost", "text": "A carrier-confirmed lost shipment qualifies for a full refund.", "lost_refund_allowed": true, "remedy": "refund"},
+      {"clause_id": "late", "text": "An undelivered shipment qualifies when more than 7 calendar days past its promised delivery date.", "late_grace_days": 7, "remedy": "refund"},
+      {"clause_id": "dispute", "text": "A disputed delivery or missing delivery proof requires human review, not an automatic refund.", "remedy": "human_review"}
+    ]
+  },
+  {
+    "document_id": "NORTH-2026-V1", "source": "refund_policy",
+    "title": "Synthetic North refund policy before December 2026", "region": "IN-NORTH",
+    "effective_from": "2026-01-01", "effective_to": "2026-12-01",
+    "clauses": [
+      {"clause_id": "damage", "text": "Damaged or defective goods qualify for a full refund when reported within 7 calendar days after delivery, including day 7.", "refund_window_days": 7, "remedy": "refund"},
+      {"clause_id": "lost", "text": "A carrier-confirmed lost shipment qualifies for a full refund.", "lost_refund_allowed": true, "remedy": "refund"},
+      {"clause_id": "late", "text": "An undelivered shipment qualifies when more than 7 calendar days past its promised delivery date.", "late_grace_days": 7, "remedy": "refund"},
+      {"clause_id": "dispute", "text": "A disputed delivery or missing delivery proof requires human review, not an automatic refund.", "remedy": "human_review"}
+    ]
+  },
+  {
+    "document_id": "NORTH-2026-V2", "source": "refund_policy",
+    "title": "Synthetic North refund policy from December 2026", "region": "IN-NORTH",
+    "effective_from": "2026-12-01",
+    "clauses": [
+      {"clause_id": "damage", "text": "Damaged or defective goods qualify for a full refund when reported within 10 calendar days after delivery, including day 10.", "refund_window_days": 10, "remedy": "refund"},
+      {"clause_id": "lost", "text": "A carrier-confirmed lost shipment qualifies for a full refund.", "lost_refund_allowed": true, "remedy": "refund"},
+      {"clause_id": "late", "text": "An undelivered shipment qualifies when more than 7 calendar days past its promised delivery date.", "late_grace_days": 7, "remedy": "refund"},
+      {"clause_id": "dispute", "text": "A disputed delivery or missing delivery proof requires human review, not an automatic refund.", "remedy": "human_review"}
+    ]
+  },
+  {
+    "document_id": "HEADPHONES-FAQ", "source": "product_faq", "title": "Synthetic headphones FAQ",
+    "product_id": "HEADPHONES", "effective_from": "2026-01-01",
+    "clauses": [
+      {"clause_id": "pairing", "text": "For first-time Bluetooth pairing, charge the headphones and hold the power button for five seconds. A setup question alone does not establish a defect or cash-refund eligibility.", "remedy": "guidance"}
+    ]
+  },
+  {
+    "document_id": "USB-CABLE-FAQ", "source": "product_faq", "title": "Synthetic USB cable FAQ",
+    "product_id": "USB-CABLE", "effective_from": "2026-01-01",
+    "clauses": [
+      {"clause_id": "compatibility", "text": "This USB cable supports charging, not video output. A request for video support alone does not establish a defect or cash-refund eligibility.", "remedy": "guidance"}
+    ]
+  },
+  {
+    "document_id": "HEADPHONES-WARRANTY", "source": "warranty", "title": "Synthetic headphones warranty",
+    "product_id": "HEADPHONES", "effective_from": "2026-01-01",
+    "clauses": [
+      {"clause_id": "coverage", "text": "Manufacturing defects are covered for 365 calendar days after delivery, including day 365. The warranty remedy is repair or replacement, not a cash refund outside the refund-policy window.", "warranty_days": 365, "remedy": "repair_or_replace"}
+    ]
+  },
+  {
+    "document_id": "USB-CABLE-WARRANTY", "source": "warranty", "title": "Synthetic USB cable warranty",
+    "product_id": "USB-CABLE", "effective_from": "2026-01-01",
+    "clauses": [
+      {"clause_id": "coverage", "text": "Manufacturing defects are covered for 90 calendar days after delivery, including day 90. The warranty remedy is repair or replacement, not a cash refund outside the refund-policy window.", "warranty_days": 90, "remedy": "repair_or_replace"}
+    ]
+  }
+]

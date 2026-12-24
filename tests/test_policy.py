@@ -83,7 +83,7 @@ SEED_CASES = [
     Case("O006 not received, 9 days late > 7", make_input("O006", "not_received"),
          "refund", 59_900, {("NORTH-2026-V2", "late")}),
     Case("O007 defective, 230 days, within 365-day warranty", make_input("O007", "defective"),
-         "reject", 0, {("HEADPHONES-WARRANTY", "coverage")}),
+         "reject", 0, {("SOUTH-2026-V1", "damage"), ("HEADPHONES-WARRANTY", "coverage")}),
     Case("O008 not received, delivered without proof", make_input("O008", "not_received"),
          "escalate", 0, {("NORTH-2026-V1", "dispute")}),
 ]
@@ -231,3 +231,33 @@ def test_changed_facts_give_a_new_decision_id():
     assert decide(make_input("O001", "damaged", on=date(2026, 12, 22))).decision_id != base
     assert decide(make_input("O001", "damaged", human=True)).decision_id != base
     assert decide(make_input("O001", "defective")).decision_id != base
+
+
+def test_changed_amount_gives_a_new_decision_id():
+    """Review feedback on PR #1: a corrected amount must not reuse an approval."""
+    base = make_input("O001", "damaged")
+    changed = make_input(
+        "O001", "damaged",
+        the_order=order("O001").model_copy(update={"paid_paise": 150_000}))
+    assert decide(changed).decision_id != decide(base).decision_id
+
+
+def test_changed_policy_content_gives_a_new_decision_id():
+    """Review feedback on PR #1: an edited clause under the same document ID changes the ID."""
+    edited_clause = SOUTH_V2.clauses[0].model_copy(update={"refund_window_days": 10})
+    edited = SOUTH_V2.model_copy(update={"clauses": [edited_clause, *SOUTH_V2.clauses[1:]]})
+    documents = [edited if d.document_id == "SOUTH-2026-V2" else d for d in POLICIES]
+    base = decide(make_input("O001", "damaged")).decision_id
+    assert decide(make_input("O001", "damaged", documents=documents)).decision_id != base
+
+
+def test_document_order_does_not_change_the_decision_id():
+    base = decide(make_input("O001", "damaged")).decision_id
+    reordered = decide(make_input("O001", "damaged", documents=list(reversed(POLICIES))))
+    assert reordered.decision_id == base
+
+
+def test_warranty_rejection_cites_refund_policy_and_warranty():
+    """Review feedback on PR #1: both claims in the reason need a source."""
+    decision = decide(make_input("O007", "defective"))
+    assert cites(decision) == {("SOUTH-2026-V1", "damage"), ("HEADPHONES-WARRANTY", "coverage")}

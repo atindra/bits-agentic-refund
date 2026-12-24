@@ -115,16 +115,21 @@ def decide(inputs: DecisionInput) -> Decision:
 
 
 def decision_id_for(inputs: DecisionInput) -> str:
-    """Deterministic ID (D-032): the same inputs always give the same ID.
+    """Deterministic ID (D-032, D-037): the same inputs always give the same ID.
 
-    Changed facts (new evidence, another date, other documents) give a new ID,
-    so an approval can never be reused for a different decision.
+    Any changed fact gives a new ID, so an approval can never be reused for a
+    different decision. The hash covers the full order (including the amount), the
+    complaint, the date, the evidence and the full content of every policy document,
+    not just its ID, so an edited clause or a corrected amount also changes the ID.
     """
     payload = {
-        "order_id": inputs.order.order_id,
+        "order": inputs.order.model_dump(mode="json"),
         "complaint": inputs.complaint.model_dump(mode="json"),
         "evaluation_date": inputs.evaluation_date.isoformat(),
-        "documents": sorted(doc.document_id for doc in inputs.policy_documents),
+        "documents": sorted(
+            (doc.model_dump(mode="json") for doc in inputs.policy_documents),
+            key=lambda d: json.dumps(d, sort_keys=True),
+        ),
         "evidence": (
             inputs.evidence.model_dump(mode="json") if inputs.evidence is not None else None
         ),
@@ -251,7 +256,9 @@ def _damage_or_defect(inputs: DecisionInput, policy: PolicyDocument) -> Outcome:
                 f"The {window}-day refund window has passed ({days} days), so no cash "
                 f"refund. The defect is within the {coverage.warranty_days}-day "
                 "warranty: repair or replacement is offered.",
-                (_cite(warranty, coverage),),
+                # Both claims are cited: the window comes from the refund policy,
+                # the remedy from the warranty (D-037).
+                (_cite(policy, damage), _cite(warranty, coverage)),
             )
         return Outcome(
             "reject",

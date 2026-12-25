@@ -11,7 +11,7 @@ from refund.contracts import (
     MAX_REFUND_PAISE, Approval, AuditEvent, Decision, DecisionInput, RefundReceipt,
     SeedData,
 )
-from refund.fixtures import load_seed
+from refund.fixtures import load_policies, load_seed
 from refund.policy import decide, decision_id_for
 
 
@@ -60,6 +60,8 @@ class SQLiteStorage:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         seed = seed if seed is not None else load_seed()
+        self._policies = {doc.document_id: doc for doc in load_policies()}
+        self._logistics = {evidence.order_id: evidence for evidence in seed.logistics}
         with closing(self._connect()) as db, db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS orders (
@@ -109,6 +111,19 @@ class SQLiteStorage:
         db.execute("PRAGMA synchronous = FULL")
         return db
 
+    def _validate_sources(self, inputs: DecisionInput) -> None:
+        # Retrieval may return only some documents/clauses, in any order. Do not
+        # fill missing sources: the engine must still abstain when facts are absent.
+        for doc in inputs.policy_documents:
+            trusted = self._policies.get(doc.document_id)
+            if (trusted is None
+                    or doc.model_dump(exclude={"clauses"}) != trusted.model_dump(exclude={"clauses"})
+                    or any(clause not in trusted.clauses for clause in doc.clauses)):
+                raise RefundError("Decision policy does not match the trusted documents")
+        if (inputs.evidence is not None
+                and inputs.evidence != self._logistics.get(inputs.order.order_id)):
+            raise RefundError("Decision evidence does not match the trusted logistics record")
+
     def save_decision(self, inputs: DecisionInput, decision: Decision) -> None:
         # Round-trip validation also rejects unchecked model_copy/model_construct values.
         inputs = DecisionInput.model_validate_json(inputs.model_dump_json())
@@ -126,6 +141,7 @@ class SQLiteStorage:
                 raise RefundError("Decision order does not match the trusted order")
             if decision.decision_id != decision_id_for(inputs):
                 raise RefundError("Decision ID does not match its inputs")
+            self._validate_sources(inputs)
             snapshots = (inputs.model_dump_json(), decision.model_dump_json())
             prior = db.execute("SELECT inputs, decision FROM decisions WHERE decision_id = ?",
                                (decision.decision_id,)).fetchone()
@@ -207,6 +223,7 @@ class SQLiteStorage:
             if owned is None:
                 raise RefundError("Decision not found or not accessible")
             inputs, decision = owned
+            self._validate_sources(inputs)
             order = inputs.order
             trusted = db.execute("SELECT snapshot FROM orders WHERE order_id = ?",
                                  (order.order_id,)).fetchone()

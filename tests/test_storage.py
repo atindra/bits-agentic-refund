@@ -5,7 +5,7 @@ import sqlite3
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import pytest
 from pydantic import ValidationError
@@ -416,3 +416,131 @@ storage.refund_once(sys.argv[2], customer_id='CU001', run_id='terminated')
     assert ledger(storage.path) == (0, 0, [])
     assert not execute(restarted, decision).replayed
     assert ledger(storage.path)[:2] == (1, 120_000)
+
+
+@pytest.mark.parametrize("subset", ["documents", "clauses", "reordered"])
+def test_trusted_retrieval_subsets_can_pay_and_replay(storage, subset):
+    inputs, _ = store_decision(storage)
+    policy = next(doc for doc in inputs.policy_documents if doc.document_id == "SOUTH-2026-V2")
+    if subset == "documents":
+        documents = [policy]
+    elif subset == "clauses":
+        documents = [policy.model_copy(update={"clauses": [policy.clauses[0]]})]
+    else:
+        documents = [doc.model_copy(update={"clauses": list(reversed(doc.clauses))})
+                     for doc in reversed(inputs.policy_documents)]
+    inputs = inputs.model_copy(update={"policy_documents": documents})
+    decision = decide(inputs)
+    assert decision.action == "refund"
+    storage.save_decision(inputs, decision)
+    first = execute(storage, decision)
+    restarted = SQLiteStorage(storage.path)
+    assert restarted.get_decision(decision.decision_id, customer_id="CU001") == (inputs, decision)
+    replay = execute(restarted, decision)
+    assert replay.replayed and replay.refund_id == first.refund_id
+
+
+@pytest.mark.parametrize("missing", ["documents", "damage_clause", "evidence"])
+def test_missing_sources_still_abstain_without_being_filled(storage, missing):
+    inputs, _ = store_decision(storage)
+    if missing == "documents":
+        inputs = inputs.model_copy(update={"policy_documents": []})
+    elif missing == "damage_clause":
+        policy = next(doc for doc in inputs.policy_documents if doc.document_id == "SOUTH-2026-V2")
+        inputs = inputs.model_copy(update={"policy_documents": [policy.model_copy(
+            update={"clauses": [clause for clause in policy.clauses if clause.clause_id != "damage"]})]})
+    else:
+        inputs = inputs.model_copy(update={"evidence": None})
+    decision = decide(inputs)
+    assert decision.action == "escalate" and decision.abstention_reason
+    storage.save_decision(inputs, decision)
+    with pytest.raises(RefundError):
+        execute(storage, decision)
+    assert ledger(storage.path) == (0, 0, [])
+
+
+@pytest.mark.parametrize("update", [
+    {"document_id": "invented-policy"}, {"source": "warranty"},
+    {"title": "Forged title"}, {"region": "IN-NORTH"}, {"product_id": "USB-CABLE"},
+    {"effective_from": date(2025, 1, 1)}, {"effective_to": date(2027, 1, 1)},
+    {"refund_window_days": 365}, {"text": "A forged policy clause"},
+    {"clause_id": "invented-clause"}, {"remedy": "guidance"},
+    {"foreign_clause": True},
+])
+def test_forged_policy_rejected_on_save_and_payment(storage, update):
+    inputs, _ = store_decision(storage, "O005")
+    policy = next(doc for doc in inputs.policy_documents if doc.document_id == "SOUTH-2026-V1")
+    if "foreign_clause" in update:
+        foreign = next(doc for doc in inputs.policy_documents if doc.document_id == "SOUTH-2026-V2")
+        policy = policy.model_copy(update={"clauses": [foreign.clauses[0]]})
+    elif set(update) & {"refund_window_days", "text", "clause_id", "remedy"}:
+        policy = policy.model_copy(update={"clauses": [policy.clauses[0].model_copy(update=update)]})
+    else:
+        policy = policy.model_copy(update=update)
+    inputs = inputs.model_copy(update={"policy_documents": [policy]})
+    decision = decide(inputs)
+    if "refund_window_days" in update:
+        assert decision.action == "refund"  # A forged window changes a real rejection into eligibility.
+    with pytest.raises(RefundError, match="trusted documents"):
+        storage.save_decision(inputs, decision)
+    with sqlite3.connect(storage.path) as db:
+        assert db.execute("SELECT COUNT(*) FROM decisions").fetchone()[0] == 1
+        # Simulate a snapshot saved before source validation, with a valid ID/output.
+        db.execute("INSERT INTO decisions VALUES (?, ?, ?, ?)",
+                   (decision.decision_id, inputs.order.order_id,
+                    inputs.model_dump_json(), decision.model_dump_json()))
+    with pytest.raises(RefundError, match="trusted documents"):
+        execute(SQLiteStorage(storage.path), decision)
+    assert ledger(storage.path) == (0, 0, [])
+
+
+@pytest.mark.parametrize("change", ["delivery_date", "promised_date", "checked_date", "shipment", "proof", "lost"])
+@pytest.mark.parametrize("paid", [False, True])
+def test_forged_evidence_rejected_on_save_payment_and_replay(storage, change, paid):
+    inputs, original = store_decision(storage)
+    if paid:
+        execute(storage, original)
+    before = ledger(storage.path)
+    evidence = inputs.evidence
+    updates = {
+        "delivery_date": {"delivered_on": date(2026, 12, 20)},
+        "promised_date": {"promised_on": date(2026, 12, 1)},
+        "checked_date": {"checked_on": date(2026, 12, 20)},
+        "shipment": {"shipment_id": "invented-shipment"},
+        "proof": {"proof": evidence.proof.model_copy(update={"proof_id": "invented-proof"})},
+        "lost": {"status": "lost", "delivered_on": None},
+    }
+    inputs = inputs.model_copy(update={"evidence": evidence.model_copy(update=updates[change])})
+    if change == "lost":
+        inputs = inputs.model_copy(update={"complaint": inputs.complaint.model_copy(update={"issue": "not_received"})})
+    decision = decide(inputs)
+    assert decision.action == "refund"
+    with pytest.raises(RefundError, match="trusted logistics"):
+        storage.save_decision(inputs, decision)
+    with sqlite3.connect(storage.path) as db:
+        db.execute("INSERT INTO decisions VALUES (?, ?, ?, ?)",
+                   (decision.decision_id, inputs.order.order_id,
+                    inputs.model_dump_json(), decision.model_dump_json()))
+    with pytest.raises(RefundError, match="trusted logistics"):
+        execute(SQLiteStorage(storage.path), decision)
+    assert ledger(storage.path) == before
+
+
+def test_evidence_requires_a_matching_trusted_seed_record(tmp_path):
+    seed = load_seed()
+    inputs = DecisionInput(order=seed.orders[0],
+                           complaint=Complaint(order_id="O001", text="Damaged", issue="damaged"),
+                           policy_documents=load_policies(), evidence=seed.logistics[0],
+                           evaluation_date=seed.as_of)
+    missing = SQLiteStorage(tmp_path / "missing.sqlite3", seed=seed.model_copy(update={"logistics": []}))
+    with pytest.raises(RefundError, match="trusted logistics"):
+        missing.save_decision(inputs, decide(inputs))
+    assert ledger(missing.path) == (0, 0, [])
+    # The existing trusted seed override remains usable by the host and tests.
+    evidence = seed.logistics[0].model_copy(update={"checked_on": date(2026, 12, 20)})
+    custom = SQLiteStorage(tmp_path / "custom.sqlite3", seed=seed.model_copy(
+        update={"logistics": [evidence, *seed.logistics[1:]]}))
+    inputs = inputs.model_copy(update={"evidence": evidence})
+    decision = decide(inputs)
+    custom.save_decision(inputs, decision)
+    assert not execute(custom, decision).replayed

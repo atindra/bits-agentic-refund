@@ -289,7 +289,7 @@ def retrieve(
         hits = search(pool, plan.query, k)
         grade = brain.grade(complaint, plan, hits)
         rounds.append(RetrievalRound(number, plan, tuple(hits), grade))
-        if grade.sufficient:
+        if hits and grade.sufficient:
             return RetrievalResult(_result_documents(documents, order, hits), rounds)
         if number == MAX_RETRIEVAL_ROUNDS or not grade.rewritten_query:
             break

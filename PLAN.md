@@ -48,12 +48,15 @@ Viva: another 10 marks per student. Both members must understand the whole syste
 ## Milestones and dependencies
 
 1. **Foundation and protocols (complete, Dec 21-22).** Setup, shared contracts and
-   initial fixtures; actual MCP/A2A smoke tests. Payment execution remains disabled.
-2. **Safe payment path (Dec 22-25; needs 1).** Implement the shared storage interface,
-   server-side ownership, trusted CLI staff context, persisted decisions/approvals and ledger.
-   Use one full refund per captured payment. UNIQUE(payment_id) and a transaction
-   cover receipt creation, balance update and payment audit event atomically.
-   Replays use payment identity, not conversation IDs. Enable the tool only after safety tests pass.
+    initial fixtures; actual MCP/A2A smoke tests.
+2. **Safe payment path (complete, Dec 24).** Standard-library SQLite implements the
+    unchanged storage interface, immutable decisions/approvals, ledger and audits.
+    Payment MCP checks host-bound ownership, captured payment, decision-engine
+    eligibility, full amount, INR 2,000 cap and matching positive approval when required.
+    UNIQUE(payment_id) and BEGIN IMMEDIATE atomically cover receipt, balance and
+    payment audit. Replays use payment identity across decision IDs and restarts.
+    Staff writes are trusted local host operations; the interactive CLI remains milestone 4.
+    Actual MCP execution/replay and SQLite safety tests pass; no real gateway is used.
 3. **Policy and agentic RAG (Dec 22-25; parallel with 2, needs 1 contracts).**
    Review synthetic policy text; select sources, filter region/date and grade retrieval.
    At most TWO retrieval rounds total across sources: initial + one rewritten query.
@@ -80,12 +83,16 @@ Viva: another 10 marks per student. Both members must understand the whole syste
 
 ## Testing and evaluation
 
-- Current tests: fixtures/contracts; real MCP/A2A versions, calls, tasks/proof and owner denial.
-- Current payment test proves an explicit refusal, NOT successful refund idempotency.
-- Later safety tests: repeated requests with new IDs, concurrent processes, restart,
-  lost response after commit, failure before commit and mismatched replay attempts.
-- Also test cap boundaries/splitting, invalid amounts, unpaid orders, owner spoofing,
-  forged/declined approval, human-request priority and bounded tool failures.
+- Milestone 2 verification: 102 tests pass, including 5 real protocol smoke tests,
+   using this worktree's Python 3.12 virtual environment. Optional A2A legacy tracing
+   emits one non-blocking deprecation warning.
+- Current tests: fixtures/contracts/policy; real MCP/A2A versions, tasks/proof and ownership.
+- Payment tests execute and replay through MCP, including a new server process.
+- SQLite tests cover new decision IDs, concurrent threads/processes, restart,
+   lost-response replay, rollback before commit and the unique payment constraint.
+- Cap/full-amount boundaries, invalid captured payments, ownership, forged decisions,
+   missing/declined/mismatched approvals and immutable records are covered.
+- Later integration tests: human handover/CLI, bounded tool failures and output claims.
 - Test complaint/document injection, wrong-region/obsolete/conflicting evidence,
   abstention, valid citations, no data leakage and no false payment-success message.
 - Freeze 20 independently reviewed gold cases: 8 region/date/window, 2 cap, 3 logistics,

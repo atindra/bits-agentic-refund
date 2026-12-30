@@ -145,7 +145,7 @@ def decision_id_for(inputs: DecisionInput) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _in_force(doc: PolicyDocument, on: date) -> bool:
+def in_force(doc: PolicyDocument, on: date) -> bool:
     """effective_from is inclusive, effective_to is exclusive; None means still in force."""
     return doc.effective_from <= on and (doc.effective_to is None or on < doc.effective_to)
 
@@ -159,7 +159,7 @@ def applicable_refund_policies(
         for doc in documents
         if doc.source == "refund_policy"
         and doc.region == order.region
-        and _in_force(doc, order.purchased_on)
+        and in_force(doc, order.purchased_on)
     ]
 
 
@@ -174,7 +174,7 @@ def _product_document(
         for doc in documents
         if doc.source == source
         and doc.product_id == order.product_id
-        and _in_force(doc, order.purchased_on)
+        and in_force(doc, order.purchased_on)
     ]
     return matches[0] if len(matches) == 1 else None
 

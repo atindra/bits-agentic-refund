@@ -175,6 +175,37 @@ def test_abstention_makes_decide_escalate():
     assert decision.action == "escalate" and decision.amount_paise == 0
 
 
+@pytest.mark.parametrize(
+    "rewritten_query, expected_rounds",
+    [(None, 1), ("zzzxxyy", MAX_RETRIEVAL_ROUNDS)],
+)
+def test_empty_hits_override_sufficient_grade_and_escalate(
+    rewritten_query, expected_rounds
+):
+    class IncorrectlySatisfied(RuleBasedBrain):
+        def grade(self, complaint, plan, hits):
+            assert hits == []
+            return RetrievalGrade(
+                sufficient=True,
+                reason="Incorrectly claims sufficient evidence.",
+                rewritten_query=rewritten_query,
+            )
+
+    c = complaint("O001", "damaged", "zzzxxyy")
+    result = retrieve(c, ORDERS["O001"], POLICIES, brain=IncorrectlySatisfied())
+    assert len(result.rounds) == expected_rounds
+    assert all(not r.hits and r.grade.sufficient for r in result.rounds)
+    assert not result.sufficient
+    assert result.documents == []
+    assert result.abstention_reason
+
+    decision = decide(DecisionInput(
+        order=ORDERS["O001"], complaint=c, policy_documents=result.documents,
+        evidence=EVIDENCE["O001"], evaluation_date=AS_OF))
+    assert decision.action == "escalate" and decision.amount_paise == 0
+    assert decision.abstention_reason
+
+
 def test_trace_records_every_round_without_document_text():
     c = complaint("O001", "damaged", "My headphones arrived broken")
     trace = retrieve(c, ORDERS["O001"], POLICIES).trace()
